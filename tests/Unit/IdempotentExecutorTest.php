@@ -8,6 +8,7 @@ use Eip\Clock\FixedClock;
 use Eip\Idempotency\IdempotencyConflict;
 use Eip\Idempotency\IdempotentExecutor;
 use Eip\Idempotency\InMemoryIdempotencyStore;
+use Eip\Idempotency\LeaseLost;
 use PHPUnit\Framework\TestCase;
 
 final class IdempotentExecutorTest extends TestCase
@@ -83,6 +84,50 @@ final class IdempotentExecutorTest extends TestCase
         }
 
         self::assertSame(['run' => 1], $this->executor->execute('k', 'fp', $this->op())['result']);
+    }
+
+    /**
+     * Worker A claims the key, stalls past its lease, worker B takes over and finishes. When A
+     * finally finishes, its stale result must not overwrite B's.
+     */
+    public function testAStaleWorkerCannotCompleteAKeyItNoLongerOwns(): void
+    {
+        $workerB = new IdempotentExecutor($this->store, $this->clock, leaseSeconds: 60);
+        $bResult = null;
+
+        try {
+            $this->executor->execute('k', 'fp', function () use ($workerB, &$bResult): array {
+                $this->clock->advance(61);                       // A stalls past its lease
+                $bResult = $workerB->execute('k', 'fp', static fn (): array => ['by' => 'B']);
+
+                return ['by' => 'A'];                            // A finishes late
+            });
+            self::fail('A stale worker must not be able to complete.');
+        } catch (LeaseLost) {
+        }
+
+        self::assertSame(['result' => ['by' => 'B'], 'replayed' => false], $bResult);
+        self::assertSame(['by' => 'B'], $this->executor->execute('k', 'fp', $this->op())['result'], 'B\'s result is the stored one');
+        self::assertSame(0, $this->runs);
+    }
+
+    public function testAStaleWorkerCannotReleaseTheNewOwnersClaim(): void
+    {
+        $a = $this->store->reserve('k', 'fp', $this->clock->now(), 60);
+        $this->clock->advance(61);
+        $b = $this->store->reserve('k', 'fp', $this->clock->now(), 60);
+        self::assertNotSame($a->token, $b->token);
+
+        $this->store->release('k', (string) $a->token);          // A gives up late
+
+        try {
+            $this->executor->execute('k', 'fp', $this->op());
+            self::fail('B still holds the key.');
+        } catch (IdempotencyConflict $e) {
+            self::assertTrue($e->inProgress);
+        }
+        $this->store->complete('k', (string) $b->token, ['by' => 'B']);
+        self::assertSame(['by' => 'B'], $this->executor->execute('k', 'fp', $this->op())['result']);
     }
 
     public function testFingerprintIgnoresObjectKeyOrderButNotListOrder(): void

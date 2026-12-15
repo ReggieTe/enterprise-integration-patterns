@@ -12,14 +12,20 @@ final class Reservation
     public const COMPLETED = 'completed';
     public const CONFLICT = 'conflict';
 
-    /** @param array<string, mixed>|null $result */
-    private function __construct(public readonly string $status, public readonly ?array $result = null)
-    {
+    /**
+     * @param array<string, mixed>|null $result
+     * @param string|null $token fencing token, only set when ACQUIRED: proves ownership on complete/release
+     */
+    private function __construct(
+        public readonly string $status,
+        public readonly ?array $result = null,
+        public readonly ?string $token = null,
+    ) {
     }
 
-    public static function acquired(): self
+    public static function acquired(string $token): self
     {
-        return new self(self::ACQUIRED);
+        return new self(self::ACQUIRED, null, $token);
     }
 
     public static function inProgress(): self

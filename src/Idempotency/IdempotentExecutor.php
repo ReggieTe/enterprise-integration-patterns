@@ -14,6 +14,8 @@ use Eip\Clock\Clock;
  * - Duplicate while the first is still running: IdempotencyConflict (callers answer 409 / retry later).
  * - Same key, different request: IdempotencyConflict (a client bug, never silently accepted).
  * - Operation throws: the key is released so a retry can run it again.
+ * - Operation outlives its lease and another worker takes the key over: LeaseLost, and this
+ *   worker's result is not recorded (fencing). Keep leases well above the operation's timeout.
  */
 final class IdempotentExecutor
 {
@@ -41,13 +43,14 @@ final class IdempotentExecutor
                 throw IdempotencyConflict::reused($key);
         }
 
+        $token = (string) $reservation->token;
         try {
             $result = $operation();
         } catch (\Throwable $e) {
-            $this->store->release($key);
+            $this->store->release($key, $token);
             throw $e;
         }
-        $this->store->complete($key, $result);
+        $this->store->complete($key, $token, $result);
 
         return ['result' => $result, 'replayed' => false];
     }

@@ -45,7 +45,7 @@ More detail, with a sequence diagram and a table of which mechanism gives which 
 
 ## Failure scenarios
 
-[docs/failure-scenarios.md](docs/failure-scenarios.md) lists 18 situations, each with the test that
+[docs/failure-scenarios.md](docs/failure-scenarios.md) lists 19 situations, each with the test that
 proves the behaviour. Some of them:
 
 - **The ERP creates the order but the response is lost.** The retry sends the same idempotency key, and the
@@ -76,7 +76,7 @@ composer install
 vendor/bin/phpunit
 ```
 
-68 tests: unit tests per pattern, contract tests against the JSON Schemas, and end-to-end failure scenarios
+70 tests: unit tests per pattern, contract tests against the JSON Schemas, and end-to-end failure scenarios
 that wire the webhook, sync, retry, outbox, ERP and reconciliation together in memory.
 
 ## Use it in Symfony

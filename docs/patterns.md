@@ -12,6 +12,7 @@ CREATE TABLE idempotency_keys (
     key          text PRIMARY KEY,
     fingerprint  text        NOT NULL,
     status       text        NOT NULL CHECK (status IN ('in_progress', 'completed')),
+    token        text        NOT NULL,   -- fencing token, new on every (re)claim
     lease_until  timestamptz NOT NULL,
     result       jsonb,
     created_at   timestamptz NOT NULL DEFAULT now()
@@ -22,15 +23,30 @@ CREATE INDEX ON idempotency_keys (created_at);  -- for expiry (keep keys longer 
 Reserve atomically, in one statement. The row comes back only if this caller now holds the key:
 
 ```sql
-INSERT INTO idempotency_keys (key, fingerprint, status, lease_until)
-VALUES (:key, :fp, 'in_progress', now() + :lease * interval '1 second')
+INSERT INTO idempotency_keys (key, fingerprint, status, token, lease_until)
+VALUES (:key, :fp, 'in_progress', :token, now() + :lease * interval '1 second')
 ON CONFLICT (key) DO UPDATE
-   SET lease_until = EXCLUDED.lease_until
+   SET token = EXCLUDED.token, lease_until = EXCLUDED.lease_until
  WHERE idempotency_keys.status = 'in_progress'
    AND idempotency_keys.fingerprint = EXCLUDED.fingerprint
    AND idempotency_keys.lease_until < now()
-RETURNING key;
+RETURNING token;
 ```
+
+Complete and release only with the token you were given. If no row is updated, your lease expired and
+another worker owns the key (`LeaseLost`): don't record your result.
+
+```sql
+UPDATE idempotency_keys SET status = 'completed', result = :result
+ WHERE key = :key AND token = :token AND status = 'in_progress';
+
+DELETE FROM idempotency_keys
+ WHERE key = :key AND token = :token AND status = 'in_progress';
+```
+
+Fencing protects the local record. A stale worker's *side effect* (an ERP call made before it noticed it
+lost the lease) is covered by sending the same idempotency key to the ERP. Set the lease well above the
+operation's timeout so takeovers only happen to workers that are truly stuck.
 
 No row returned: `SELECT status, fingerprint, result` to tell *completed* (replay `result`), *in progress*
 and *conflict* (different fingerprint) apart.
