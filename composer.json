@@ -1,0 +1,19 @@
+{
+    "name": "reggiete/enterprise-integration-patterns",
+    "description": "Reference implementations of the integration patterns behind reliable commerce-to-ERP integrations: signed webhooks, idempotency, retry with dead-lettering, transactional outbox, order sync and reconciliation.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "symfony/http-foundation": "^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0",
+        "justinrainbow/json-schema": "^6.0"
+    },
+    "autoload": { "psr-4": { "Eip\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Eip\\Tests\\": "tests/" } },
+    "scripts": { "test": "phpunit" },
+    "config": { "sort-packages": true }
+}

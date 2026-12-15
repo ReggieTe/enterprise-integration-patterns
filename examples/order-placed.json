@@ -1,0 +1,25 @@
+{
+  "id": "evt_01JH8Z4K2M9Q",
+  "type": "order.placed",
+  "created_at": "2026-03-02T09:15:04Z",
+  "data": {
+    "order": {
+      "increment_id": "100004211",
+      "created_at": "2026-03-02T09:15:01Z",
+      "status": "processing",
+      "currency": "ZAR",
+      "customer": { "id": "C-88213", "email": "buyer@example.com" },
+      "lines": [
+        { "sku": "MUG-BLK-350", "name": "Black mug 350 ml", "qty": 2, "unit_price_minor": 14900, "row_total_minor": 29800 },
+        { "sku": "TEE-ORG-M", "name": "Organic tee, M", "qty": 1, "unit_price_minor": 34900, "row_total_minor": 34900 }
+      ],
+      "totals": {
+        "subtotal_minor": 64700,
+        "discount_minor": 5000,
+        "shipping_minor": 9900,
+        "tax_minor": 8955,
+        "grand_total_minor": 78555
+      }
+    }
+  }
+}

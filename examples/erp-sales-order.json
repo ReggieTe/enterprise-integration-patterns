@@ -1,0 +1,14 @@
+{
+  "external_reference": "100004211",
+  "order_date": "2026-03-02T09:15:01Z",
+  "customer_reference": "C-88213",
+  "currency": "ZAR",
+  "lines": [
+    { "line_no": 1, "item_code": "MUG-BLK-350", "quantity": 2, "unit_price": "149.00", "line_amount": "298.00" },
+    { "line_no": 2, "item_code": "TEE-ORG-M", "quantity": 1, "unit_price": "349.00", "line_amount": "349.00" }
+  ],
+  "discount_amount": "50.00",
+  "freight_amount": "99.00",
+  "tax_amount": "89.55",
+  "total_amount": "785.55"
+}

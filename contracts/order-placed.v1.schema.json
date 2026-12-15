@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/ReggieTe/enterprise-integration-patterns/contracts/order-placed.v1.schema.json",
+  "title": "order.placed v1",
+  "description": "Webhook event sent by the commerce platform when an order is placed. Amounts are integer minor units.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "created_at", "data"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^evt_[A-Za-z0-9]{8,64}$" },
+    "type": { "const": "order.placed" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order"],
+      "properties": { "order": { "$ref": "#/definitions/order" } }
+    }
+  },
+  "definitions": {
+    "minor": { "type": "integer" },
+    "order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["increment_id", "created_at", "status", "currency", "customer", "lines", "totals"],
+      "properties": {
+        "increment_id": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "status": { "enum": ["pending", "processing", "complete", "canceled", "holded"] },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "customer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id"],
+          "properties": {
+            "id": { "type": ["string", "null"], "description": "null for guest checkout" },
+            "email": { "type": "string", "format": "email" }
+          }
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sku", "qty", "unit_price_minor", "row_total_minor"],
+            "properties": {
+              "sku": { "type": "string", "minLength": 1 },
+              "name": { "type": "string" },
+              "qty": { "type": "integer", "minimum": 1 },
+              "unit_price_minor": { "$ref": "#/definitions/minor" },
+              "row_total_minor": { "$ref": "#/definitions/minor" }
+            }
+          }
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["subtotal_minor", "discount_minor", "shipping_minor", "tax_minor", "grand_total_minor"],
+          "properties": {
+            "subtotal_minor": { "$ref": "#/definitions/minor" },
+            "discount_minor": { "$ref": "#/definitions/minor" },
+            "shipping_minor": { "$ref": "#/definitions/minor" },
+            "tax_minor": { "$ref": "#/definitions/minor" },
+            "grand_total_minor": { "$ref": "#/definitions/minor" }
+          }
+        }
+      }
+    }
+  }
+}
